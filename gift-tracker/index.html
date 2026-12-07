@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Gift Tracker</title>
-<meta name="claude:search" content="A personal gift tracker for Christmas, birthdays and any other occasion. A Birthdays tab lists everyone by next birthday with countdowns. Christmas tags also hold a stocking stuffers list, and every person has a list of ideas saved for next year. Each person has a profile with clothing sizes, likes, dislikes, favorite stores, hints and past gifts, and each occasion shows paper gift tags with budgets, gift ideas, prices and an idea, bought or wrapped status. Similar to a gift planner, wish list keeper or holiday shopping list. A Shopping list tab groups every gift still to buy by store, with subtotals. A Received tab logs gifts you were given, with a checkbox for each thank-you note sent.">
+<meta name="claude:search" content="A personal gift tracker for Christmas, birthdays and any other occasion. A Hide prices button masks every amount when someone is looking. A Birthdays tab lists everyone by next birthday with countdowns. Christmas tags also hold a stocking stuffers list, and every person has a list of ideas saved for next year. Each person has a profile with clothing sizes, likes, dislikes, favorite stores, hints and past gifts, and each occasion shows paper gift tags with budgets, gift ideas, prices and an idea, bought or wrapped status. Similar to a gift planner, wish list keeper or holiday shopping list. A Shopping list tab groups every gift still to buy by store, with subtotals. A Received tab logs gifts you were given, with a checkbox for each thank-you note sent.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -180,6 +180,12 @@ dialog .row{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
 .nobd{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:10px 18px}
 .nobd label{display:grid;gap:4px;font-weight:600;font-size:14px}
 @media(max-width:600px){.bd{grid-template-columns:56px minmax(0,1fr)}.bd .btn{grid-column:2;justify-self:start}}
+
+#hideP{margin-left:auto;display:inline-flex;align-items:center;gap:8px}
+#hideP[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:#1d2a22}
+body.noprice input[name=pr],body.noprice input[data-a=budget]{color:transparent;text-shadow:0 0 8px color-mix(in srgb,var(--ink) 60%,transparent)}
+body.noprice input[name=pr]:focus,body.noprice input[data-a=budget]:focus{color:inherit;text-shadow:none}
+@media(max-width:600px){#hideP{margin-left:0}}
 @media(max-width:800px){.pcols{grid-template-columns:1fr}}
 @media(max-width:600px){.add{grid-template-columns:1fr 80px}.add .btn{grid-column:1/-1}.more{grid-template-columns:1fr}.stat b{font-size:24px}.tabs a{padding:10px 12px}}
 @media(prefers-reduced-motion:reduce){.bar i{transition:none}}
@@ -190,7 +196,7 @@ dialog .row{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
   <svg class="snow" aria-hidden="true"><defs><path id="f" d="M0-8V8M-7-4L7 4M-7 4L7-4" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/></defs>
     <use href="#f" x="8%" y="22%"/><use href="#f" x="22%" y="70%"/><use href="#f" x="40%" y="18%"/><use href="#f" x="58%" y="80%"/><use href="#f" x="74%" y="30%"/><use href="#f" x="90%" y="64%"/><use href="#f" x="96%" y="14%"/></svg>
   <div class="wrap">
-    <div class="occ"><select id="occSel" aria-label="Occasion"></select><button class="btn ghost" id="occEdit" type="button">Edit occasion</button><button class="btn ghost" id="occNew" type="button">New occasion</button></div>
+    <div class="occ"><select id="occSel" aria-label="Occasion"></select><button class="btn ghost" id="occEdit" type="button">Edit occasion</button><button class="btn ghost" id="occNew" type="button">New occasion</button><button class="btn ghost" id="hideP" type="button" aria-pressed="false"></button></div>
     <h1 id="occName">Gift tracker</h1>
     <p class="sub" id="days"></p>
     <div class="stats" id="stats"></div>
@@ -221,7 +227,8 @@ const SEED=["Mom","Dad","Nicole","Sabrina","Rachel","Chase","Hannah","Rachel's M
 const LS="xmas-gift-tracker-v1";
 const uid=()=>Math.random().toString(36).slice(2,10);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const money=n=>"$"+(Math.round((+n||0)*100)/100).toLocaleString(undefined,{minimumFractionDigits:(+n%1)?2:0,maximumFractionDigits:2});
+let hidePrices=false;try{hidePrices=localStorage.getItem("gift-tracker-hide-prices")==="1"}catch(e){}
+const money=n=>hidePrices?"$•••":"$"+(Math.round((+n||0)*100)/100).toLocaleString(undefined,{minimumFractionDigits:(+n%1)?2:0,maximumFractionDigits:2});
 const STAT=["idea","bought","wrapped"],LBL={idea:"Idea",bought:"Bought",wrapped:"Wrapped"};
 const SIZES=[["shirt","Shirt / top"],["pants","Pants"],["dress","Dress"],["jacket","Jacket"],["shoes","Shoes"],["ring","Ring"],["hat","Hat"],["other","Other"]];
 const FIELDS=[["rel","Relationship","e.g. Sister, Rachel's dad"],["birthday","Birthday",""],["likes","Likes & interests","Hobbies, teams, shows, books…",1],["colors","Favorite colors",""],["brands","Favorite stores & brands",""],["avoid","Dislikes, allergies & avoid","Things not to buy",1],["has","Already has","So you don't double up",1],["hints","Hints they've dropped","\"I've been wanting…\"",1],["notes","Other notes","",1]];
@@ -380,12 +387,15 @@ function renderShopping(){
       <span class="pr">${g.price?money(g.price):""}</span>
       <button class="ico" data-a="gedit" aria-label="Edit ${esc(g.name)}" title="Edit (set the store here)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4"/></svg></button></li>`}).join("")}</ul></div>`}).join("")}</div>`:""}</section>`}
 function shopText(){const o=occ();return `Shopping list: ${o.name}`+shopGroups().map(x=>{const left=x.items.filter(g=>g.status==="idea");if(!left.length)return"";return `\n\n${x.name||"No store picked yet"}\n`+left.map(g=>`- ${g.name} (${isStuff(g)?"stocking stuffer ":""}for ${pp(g.pid).name})${g.price?" "+money(g.price):""}${g.notes?" - "+g.notes:""}`).join("\n")}).join("")}
+let rendering=false;
 function render(){
-  renderTop();const v=view();
+  if(rendering)return;const ae=document.activeElement;if(ae&&ae!==document.body&&$("main").contains(ae)&&ae.matches("input,textarea,select"))ae.blur();
+  rendering=true;try{renderTop();const v=view();
   $("tGifts").setAttribute("aria-current",v.v==="gifts"?"page":"false");$("tPeople").setAttribute("aria-current",v.v==="people"?"page":"false");$("tRecv").setAttribute("aria-current",v.v==="received"?"page":"false");$("tShop").setAttribute("aria-current",v.v==="shopping"?"page":"false");$("tLater").setAttribute("aria-current",v.v==="later"?"page":"false");$("tBday").setAttribute("aria-current",v.v==="birthdays"?"page":"false");
   $("pplList").innerHTML=state.people.map(p=>`<option value="${esc(p.name)}">`).join("");
   $("tools").style.display=["profile","received","shopping","later","birthdays"].includes(v.v)?"none":"";$("filt").style.display=v.v==="gifts"?"":"none";$("q").style.display=v.v==="people"?"":"none";
   $("main").innerHTML=v.v==="profile"?renderProfile(v.id):v.v==="received"?renderReceived():v.v==="shopping"?renderShopping():v.v==="later"?renderLater():v.v==="birthdays"?renderBirthdays():v.v==="people"?renderPeople():renderGifts();
+  }finally{rendering=false}
 }
 
 function save(){
@@ -410,6 +420,10 @@ async function occDialog(o){
   const name=(f.get("n")||"").trim()||"Untitled occasion",pids=f.getAll("pid");const stockings=!!f.get("stk")||(!o&&/christmas|xmas/i.test(name));
   if(o){o.name=name;o.date=f.get("d")||"";o.pids=pids;o.stockings=stockings}else{const n={id:uid(),name,date:f.get("d")||"",pids,stockings};state.occasions.push(n);state.cur=n.id}
   if(location.hash!=="#gifts")location.hash="gifts";commit()}
+const EYE=`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>`,EYEOFF=`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4M6.6 6.6C3.8 8.4 2 12 2 12s3.6 7 10 7a9.7 9.7 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>`;
+function syncHide(){document.body.classList.toggle("noprice",hidePrices);const b=$("hideP");b.setAttribute("aria-pressed",hidePrices);b.innerHTML=hidePrices?`${EYE}Show prices`:`${EYEOFF}Hide prices`}
+$("hideP").onclick=()=>{hidePrices=!hidePrices;try{localStorage.setItem("gift-tracker-hide-prices",hidePrices?"1":"0")}catch(e){}syncHide();render()};
+syncHide();
 $("occNew").onclick=()=>occDialog();$("occEdit").onclick=()=>occDialog(occ());
 $("occSel").onchange=e=>{state.cur=e.target.value;commit()};
 
