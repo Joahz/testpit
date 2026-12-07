@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Christmas Gift Tracker</title>
+<meta name="claude:search" content="A personal Christmas gift tracker. Each person on the list gets a gift tag card with a budget, gift ideas, prices and a status of idea, bought or wrapped. You can add or remove people and gifts, and a running total shows spending against budget. Similar to a holiday shopping list or gift planner.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE: warm, cosy, a little festive; a tool you use mid-December.
+IDEA: a stack of paper gift tags tied with string, one per person.
+PICTURE: the tag grid itself, under a pine-green banner with a ribbon total.
+COLOUR and TYPE: pine green field, cranberry accent, paper tags; Fraunces + Figtree.
+LAYOUT: banner with totals, add-person bar, responsive grid of tags.
+*/
+:root{color-scheme:light dark;
+--bg:light-dark(#f6f1e7,#0f1a14);--ink:light-dark(#1d2a22,#ece6d8);--mute:light-dark(#5d6b61,#9faea3);
+--pine:light-dark(#1f4d36,#163a29);--pineInk:#f4efe2;--red:light-dark(#b3202f,#e0485a);
+--tag:light-dark(#fffdf7,#18261d);--line:light-dark(#e2d9c6,#2a3a30);--gold:#d9a441;--chip:light-dark(#efe8d8,#223228)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:Fraunces,Georgia,serif;margin:0;line-height:1.05;text-wrap:balance}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.top{background:var(--pine);color:var(--pineInk);padding:clamp(24px,4vw,48px) max(5vw,16px) 28px;position:relative;overflow:hidden}
+.top svg.snow{position:absolute;inset:0;width:100%;height:100%;opacity:.18;pointer-events:none}
+.wrap{max-width:1240px;margin:0 auto;position:relative}
+h1{font-size:clamp(32px,5vw,48px)}
+.sub{opacity:.85;margin:6px 0 20px}
+.stats{display:flex;flex-wrap:wrap;gap:10px 28px;align-items:flex-end}
+.stat b{display:block;font-family:Fraunces,serif;font-size:28px;white-space:nowrap}
+.stat span{font-size:14px;opacity:.8}
+.bar{height:10px;border-radius:6px;background:rgba(255,255,255,.18);margin-top:16px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--gold);transition:width .4s}
+.tools{display:flex;flex-wrap:wrap;gap:10px;padding:18px max(5vw,16px);max-width:calc(1240px + 10vw);margin:0 auto}
+.tools form{display:flex;gap:8px;flex:1 1 320px}
+input,select,textarea{background:var(--tag);border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px;width:100%}
+.btn{min-height:44px;padding:0 16px;border-radius:10px;border:0;background:var(--red);color:#fff;font-weight:600;white-space:nowrap}
+.ghost{background:transparent;border:1.5px solid var(--line);color:var(--ink);font-weight:500}
+.filt{display:flex;gap:6px;flex-wrap:wrap}
+.filt button{min-height:44px;padding:0 14px;border-radius:22px;border:1.5px solid var(--line);background:transparent}
+.filt button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:22px;padding:6px max(5vw,16px) 60px;max-width:calc(1240px + 10vw);margin:0 auto}
+.tag{background:var(--tag);border:1.5px solid var(--line);border-radius:6px 22px 22px 6px;padding:20px 18px 16px 30px;position:relative;box-shadow:0 2px 0 var(--line),0 10px 24px -18px rgba(0,0,0,.4)}
+.tag::before{content:"";position:absolute;left:10px;top:24px;width:10px;height:10px;border-radius:50%;background:var(--bg);border:1.5px solid var(--line)}
+.tag::after{content:"";position:absolute;left:-14px;top:28px;width:24px;height:2px;background:var(--red);transform:rotate(-20deg)}
+.tag.done{border-color:color-mix(in srgb,var(--pine) 50%,var(--line))}
+.th{display:flex;gap:8px;align-items:flex-start}
+.th h2{font-size:24px;flex:1;cursor:text}
+.th h2 input{font-family:Fraunces,serif;font-size:22px;padding:4px 8px;min-height:40px}
+.ico{width:40px;height:40px;border-radius:10px;border:0;background:transparent;color:var(--mute);display:grid;place-items:center;flex:none}
+.ico:hover{background:var(--chip);color:var(--ink)}
+.meta{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;color:var(--mute);margin:4px 0 10px}
+.meta .over{color:var(--red);font-weight:600}
+.budget{display:inline-flex;align-items:center;gap:4px}
+.budget input{width:90px;min-height:32px;padding:2px 8px;font-size:14px}
+ul{list-style:none;margin:0;padding:0}
+.g{display:grid;grid-template-columns:auto 1fr auto auto;gap:8px;align-items:center;padding:8px 0;border-top:1px dashed var(--line)}
+.g .nm{overflow-wrap:anywhere}
+.g .nm small{display:block;color:var(--mute);font-size:13px}
+.g .nm a{color:var(--red)}
+.pr{white-space:nowrap;font-variant-numeric:tabular-nums;text-align:right}
+.st{border:0;border-radius:14px;min-height:30px;padding:0 10px;font-size:13px;font-weight:600;white-space:nowrap}
+.st.idea{background:var(--chip);color:var(--mute)}
+.st.bought{background:color-mix(in srgb,var(--gold) 30%,transparent);color:light-dark(#7a5510,#f0c66e)}
+.st.wrapped{background:var(--pine);color:var(--pineInk)}
+.chk{width:22px;height:22px;accent-color:var(--pine)}
+.g.is-wrapped .nm{color:var(--mute)}
+.add{display:grid;grid-template-columns:1fr 96px auto;gap:6px;margin-top:10px}
+.more{grid-column:1/-1;display:none;gap:6px;grid-template-columns:1fr 1fr}
+.add.open .more{display:grid}
+.more textarea{grid-column:1/-1;min-height:60px}
+.empty{color:var(--mute);font-size:14px;padding:8px 0}
+.note{font-size:13px;color:var(--mute);text-align:center;padding:0 16px 30px}
+dialog{border:1.5px solid var(--line);border-radius:16px;background:var(--tag);color:var(--ink);max-width:min(92vw,420px)}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+dialog .row{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
+.edit{display:grid;gap:8px}
+@media(max-width:600px){.add{grid-template-columns:1fr 80px}.add .btn{grid-column:1/-1}.more{grid-template-columns:1fr}.stat b{font-size:24px}}
+@media(prefers-reduced-motion:reduce){.bar i{transition:none}}
+</style>
+</head>
+<body>
+<header class="top">
+  <svg class="snow" aria-hidden="true"><defs><path id="f" d="M0-8V8M-7-4L7 4M-7 4L7-4" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/></defs>
+    <use href="#f" x="8%" y="22%"/><use href="#f" x="22%" y="70%"/><use href="#f" x="40%" y="18%"/><use href="#f" x="58%" y="80%"/><use href="#f" x="74%" y="30%"/><use href="#f" x="90%" y="64%"/><use href="#f" x="96%" y="14%"/></svg>
+  <div class="wrap">
+    <h1>Christmas gifts 2026</h1>
+    <p class="sub" id="days"></p>
+    <div class="stats" id="stats"></div>
+    <div class="bar" title="Gifts wrapped"><i id="prog" style="width:0"></i></div>
+  </div>
+</header>
+
+<div class="tools">
+  <form id="addP"><input id="pName" placeholder="Add a person…" aria-label="New person's name" autocomplete="off"><button class="btn">Add person</button></form>
+  <div class="filt" role="group" aria-label="Show">
+    <button type="button" data-f="all" aria-pressed="true">Everyone</button>
+    <button type="button" data-f="todo" aria-pressed="false">Still to buy</button>
+    <button type="button" data-f="done" aria-pressed="false">All set</button>
+  </div>
+</div>
+
+<main class="grid" id="grid"></main>
+<p class="note" id="saveNote">Your list saves automatically.</p>
+
+<dialog id="dlg"><form method="dialog" id="dlgForm"><p id="dlgMsg"></p><div id="dlgBody"></div><div class="row"><button class="btn ghost" value="cancel">Cancel</button><button class="btn" value="ok" id="dlgOk">OK</button></div></form></dialog>
+
+<script>
+{
+const SEED=["Mom","Dad","Nicole","Sabrina","Rachel","Chase","Hannah","Rachel's Mom","Rachel's Dad"];
+const LS="xmas-gift-tracker-v1";
+const uid=()=>Math.random().toString(36).slice(2,10);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const money=n=>"$"+(Math.round((+n||0)*100)/100).toLocaleString(undefined,{minimumFractionDigits:(+n%1)?2:0,maximumFractionDigits:2});
+const STAT=["idea","bought","wrapped"],LBL={idea:"Idea",bought:"Bought",wrapped:"Wrapped"};
+const fresh=()=>({people:SEED.map(n=>({id:uid(),name:n,budget:0,gifts:[]}))});
+let state=null,filter="all",editing=null,openAdd=new Set(),db=null,docRef=null,saveT=null,lastJSON="";
+try{const s=localStorage.getItem(LS);if(s)state=JSON.parse(s)}catch(e){}
+if(!state||!Array.isArray(state.people))state=fresh();
+
+const $=id=>document.getElementById(id);
+function totals(){let spent=0,budget=0,n=0,wr=0,bought=0;for(const p of state.people){budget+=+p.budget||0;for(const g of p.gifts){n++;if(g.status!=="idea"){spent+=+g.price||0;bought++}if(g.status==="wrapped")wr++}}return{spent,budget,n,wr,bought}}
+function pStat(p){const sp=p.gifts.filter(g=>g.status!=="idea").reduce((a,g)=>a+(+g.price||0),0);const planned=p.gifts.reduce((a,g)=>a+(+g.price||0),0);const done=p.gifts.length>0&&p.gifts.every(g=>g.status!=="idea");return{sp,planned,done}}
+
+function render(){
+  const t=totals();
+  const today=new Date();const xmas=new Date(today.getFullYear(),11,25);let d=Math.ceil((xmas-new Date(today.getFullYear(),today.getMonth(),today.getDate()))/864e5);
+  $("days").textContent=d>0?`${d} day${d==1?"":"s"} until Christmas`:d===0?"Merry Christmas!":"Christmas has passed — planning ahead?";
+  const ready=state.people.filter(p=>pStat(p).done).length;
+  $("stats").innerHTML=`<div class="stat"><b>${money(t.spent)}</b><span>spent${t.budget?` of ${money(t.budget)} budget`:""}</span></div>
+  <div class="stat"><b>${ready} / ${state.people.length}</b><span>people covered</span></div>
+  <div class="stat"><b>${t.wr} / ${t.n}</b><span>gifts wrapped</span></div>`;
+  $("prog").style.width=(t.n?t.wr/t.n*100:0)+"%";
+  const list=state.people.filter(p=>{const s=pStat(p);return filter==="all"||(filter==="done"?s.done:!s.done)});
+  $("grid").innerHTML=list.length?list.map(p=>{const s=pStat(p);const over=p.budget>0&&s.planned>p.budget;
+    return `<article class="tag${s.done?" done":""}" data-p="${p.id}">
+    <div class="th">${editing===p.id?`<h2><input data-a="rename" value="${esc(p.name)}" aria-label="Name"></h2>`:`<h2 data-a="edit" title="Click to rename">${esc(p.name)}</h2>`}
+      <button class="ico" data-a="del" aria-label="Remove ${esc(p.name)}" title="Remove person"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button></div>
+    <div class="meta"><label class="budget">Budget <input type="number" min="0" step="1" inputmode="decimal" data-a="budget" value="${p.budget||""}" placeholder="—" aria-label="Budget for ${esc(p.name)}"></label>
+      <span class="${over?"over":""}">${money(s.planned)} planned${over?" · over budget":""}</span><span>${money(s.sp)} spent</span></div>
+    <ul>${p.gifts.length?p.gifts.map(g=>`<li class="g is-${g.status}" data-g="${g.id}">
+      <input type="checkbox" class="chk" data-a="tick" ${g.status!=="idea"?"checked":""} aria-label="Bought ${esc(g.name)}">
+      <span class="nm">${esc(g.name)}${g.where||g.notes?`<small>${g.where?(/^https:\/\//i.test(g.where)?`<a href="${esc(g.where)}" target="_blank" rel="noopener">link</a>`:esc(g.where)):""}${g.where&&g.notes?" · ":""}${esc(g.notes||"")}</small>`:""}</span>
+      <span class="pr">${g.price?money(g.price):""}</span>
+      <span style="display:flex;gap:2px"><button class="st ${g.status}" data-a="cycle" title="Change status">${LBL[g.status]}</button><button class="ico" data-a="gedit" aria-label="Edit ${esc(g.name)}" title="Edit"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4"/></svg></button></span></li>`).join(""):`<li class="empty">No gifts yet — add an idea below.</li>`}</ul>
+    <form class="add${openAdd.has(p.id)?" open":""}" data-a="addg"><input name="n" placeholder="Gift idea" aria-label="Gift" required autocomplete="off"><input name="pr" type="number" min="0" step="0.01" inputmode="decimal" placeholder="$" aria-label="Price"><button class="btn">Add</button>
+      <div class="more"><input name="w" placeholder="Store or https:// link" aria-label="Where to buy"><select name="s" aria-label="Status">${STAT.map(x=>`<option value="${x}">${LBL[x]}</option>`).join("")}</select><textarea name="no" placeholder="Notes (size, color…)" aria-label="Notes"></textarea></div>
+      <button type="button" class="btn ghost" data-a="more" style="grid-column:1/-1;min-height:36px;font-size:14px">${openAdd.has(p.id)?"Fewer details":"More details"}</button></form>
+  </article>`}).join(""):`<p class="empty">Nobody here for this filter.</p>`;
+  if(editing){const i=document.querySelector('[data-a="rename"]');if(i){i.focus();i.select()}}
+}
+
+function save(){
+  const j=JSON.stringify(state);if(j===lastJSON)return;lastJSON=j;
+  try{localStorage.setItem(LS,j)}catch(e){}
+  if(docRef){clearTimeout(saveT);$("saveNote").textContent="Saving…";saveT=setTimeout(()=>{docRef.set({json:j,at:Date.now()}).then(()=>$("saveNote").textContent="Saved to your account — synced across your devices.").catch(()=>$("saveNote").textContent="Couldn't sync just now; saved on this device.")},500)}
+}
+const commit=()=>{save();render()};
+const P=el=>state.people.find(p=>p.id===el.closest("[data-p]")?.dataset.p);
+const G=(p,el)=>p.gifts.find(g=>g.id===el.closest("[data-g]")?.dataset.g);
+
+function ask(msg,bodyHTML){return new Promise(res=>{const d=$("dlg");$("dlgMsg").textContent=msg;$("dlgBody").innerHTML=bodyHTML||"";d.returnValue="";d.onclose=()=>res(d.returnValue==="ok"?new FormData($("dlgForm")):null);d.showModal()})}
+
+$("addP").addEventListener("submit",e=>{e.preventDefault();const n=$("pName").value.trim();if(!n)return;state.people.push({id:uid(),name:n,budget:0,gifts:[]});$("pName").value="";filter="all";syncFilt();commit()});
+function syncFilt(){document.querySelectorAll(".filt button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.f===filter))}
+document.querySelector(".filt").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;filter=b.dataset.f;syncFilt();render()});
+
+const grid=$("grid");
+grid.addEventListener("click",async e=>{const a=e.target.closest("[data-a]");if(!a)return;const p=P(a);if(!p)return;const k=a.dataset.a;
+  if(k==="edit"){editing=p.id;render()}
+  else if(k==="del"){if(await ask(`Remove ${p.name} and their ${p.gifts.length} gift${p.gifts.length==1?"":"s"}?`)){state.people=state.people.filter(x=>x!==p);commit()}}
+  else if(k==="cycle"){const g=G(p,a);g.status=STAT[(STAT.indexOf(g.status)+1)%3];commit()}
+  else if(k==="tick"){const g=G(p,a);g.status=a.checked?"bought":"idea";commit()}
+  else if(k==="more"){openAdd.has(p.id)?openAdd.delete(p.id):openAdd.add(p.id);render()}
+  else if(k==="gedit"){const g=G(p,a);const f=await ask(`Edit gift for ${p.name}`,`<div class="edit"><input name="n" value="${esc(g.name)}" aria-label="Gift"><input name="pr" type="number" step="0.01" min="0" value="${g.price||""}" placeholder="Price" aria-label="Price"><input name="w" value="${esc(g.where)}" placeholder="Store or https:// link" aria-label="Where"><select name="s" aria-label="Status">${STAT.map(x=>`<option value="${x}"${x===g.status?" selected":""}>${LBL[x]}</option>`).join("")}</select><textarea name="no" placeholder="Notes" aria-label="Notes">${esc(g.notes)}</textarea><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" name="rm" style="width:20px;min-height:20px"> Delete this gift</label></div>`);
+    if(!f)return;if(f.get("rm")){p.gifts=p.gifts.filter(x=>x!==g)}else{g.name=f.get("n").trim()||g.name;g.price=+f.get("pr")||0;g.where=f.get("w").trim();g.status=f.get("s");g.notes=f.get("no").trim()}commit()}
+});
+grid.addEventListener("submit",e=>{e.preventDefault();const f=e.target,p=P(f);const d=new FormData(f);const n=d.get("n").trim();if(!n)return;
+  p.gifts.push({id:uid(),name:n,price:+d.get("pr")||0,where:(d.get("w")||"").trim(),status:d.get("s")||"idea",notes:(d.get("no")||"").trim()});commit();
+  const nf=document.querySelector(`[data-p="${p.id}"] form input[name=n]`);nf&&nf.focus()});
+grid.addEventListener("change",e=>{const a=e.target;if(a.dataset.a==="budget"){P(a).budget=+a.value||0;commit()}});
+grid.addEventListener("keydown",e=>{const a=e.target;if(a.dataset.a==="rename"){if(e.key==="Enter")a.blur();if(e.key==="Escape"){editing=null;render()}}});
+grid.addEventListener("focusout",e=>{const a=e.target;if(a.dataset.a==="rename"&&editing){const p=P(a);const v=a.value.trim();if(v)p.name=v;editing=null;commit()}});
+
+render();lastJSON=JSON.stringify(state);
+
+(async()=>{try{
+  if(!window.claude||!claude.use)return;
+  db=await claude.use("db");const user=await claude.use("user");if(!db||!user)return;
+  const id=await user.id();if(!id)return;
+  docRef=db.collection("data/users/"+id).doc("gifts");
+  const snap=await Promise.race([docRef.get(),new Promise((_,r)=>setTimeout(()=>r(new Error("timeout")),10000))]);
+  const remote=snap&&(snap.data?snap.data():snap);
+  if(remote&&remote.json){const s=JSON.parse(remote.json);if(s&&Array.isArray(s.people)){state=s;lastJSON=remote.json;try{localStorage.setItem(LS,remote.json)}catch(e){}render()}}
+  else{lastJSON="";save()}
+  $("saveNote").textContent="Saved to your account — synced across your devices.";
+}catch(e){docRef=null}})();
+}
+</script>
+</body>
+</html>
