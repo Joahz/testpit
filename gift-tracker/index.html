@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Gift Tracker</title>
-<meta name="claude:search" content="A personal gift tracker for Christmas, birthdays and any other occasion. Christmas tags also hold a stocking stuffers list, and every person has a list of ideas saved for next year. Each person has a profile with clothing sizes, likes, dislikes, favorite stores, hints and past gifts, and each occasion shows paper gift tags with budgets, gift ideas, prices and an idea, bought or wrapped status. Similar to a gift planner, wish list keeper or holiday shopping list. A Shopping list tab groups every gift still to buy by store, with subtotals. A Received tab logs gifts you were given, with a checkbox for each thank-you note sent.">
+<meta name="claude:search" content="A personal gift tracker for Christmas, birthdays and any other occasion. A Birthdays tab lists everyone by next birthday with countdowns. Christmas tags also hold a stocking stuffers list, and every person has a list of ideas saved for next year. Each person has a profile with clothing sizes, likes, dislikes, favorite stores, hints and past gifts, and each occasion shows paper gift tags with budgets, gift ideas, prices and an idea, bought or wrapped status. Similar to a gift planner, wish list keeper or holiday shopping list. A Shopping list tab groups every gift still to buy by store, with subtotals. A Received tab logs gifts you were given, with a checkbox for each thank-you note sent.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -164,6 +164,22 @@ dialog .row{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
 .use:hover{border-color:var(--pine);color:var(--pine)}
 .lform{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr) 110px auto;gap:8px;align-items:end}
 @media(max-width:800px){.lform{grid-template-columns:1fr 1fr}.lform .btn{grid-column:1/-1}}
+
+.bdl{display:grid;gap:18px}
+.bmon h3{font-size:20px;margin-bottom:6px}
+.bd{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:14px;align-items:center;padding:12px 0;border-top:1px dashed var(--line)}
+.bd:first-of-type{border-top:0}
+.cal{width:56px;border-radius:10px;overflow:hidden;text-align:center;border:1.5px solid var(--line);background:var(--bg);line-height:1.1}
+.cal span{display:block;background:var(--red);color:#fff;font-size:12px;font-weight:600;padding:3px 0}
+.cal b{display:block;font-family:Fraunces,serif;font-size:24px;padding:4px 0 5px}
+.bd .who a{font-weight:600;text-decoration:none;font-size:17px}
+.bd .who a:hover{text-decoration:underline}
+.bd .who small{display:block;color:var(--mute);font-size:14px}
+.bd .soon{color:var(--red);font-weight:600}
+.bd.today .cal{border-color:var(--gold);box-shadow:0 0 0 3px color-mix(in srgb,var(--gold) 40%,transparent)}
+.nobd{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:10px 18px}
+.nobd label{display:grid;gap:4px;font-weight:600;font-size:14px}
+@media(max-width:600px){.bd{grid-template-columns:56px minmax(0,1fr)}.bd .btn{grid-column:2;justify-self:start}}
 @media(max-width:800px){.pcols{grid-template-columns:1fr}}
 @media(max-width:600px){.add{grid-template-columns:1fr 80px}.add .btn{grid-column:1/-1}.more{grid-template-columns:1fr}.stat b{font-size:24px}.tabs a{padding:10px 12px}}
 @media(prefers-reduced-motion:reduce){.bar i{transition:none}}
@@ -182,7 +198,7 @@ dialog .row{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
   </div>
 </header>
 
-<nav class="tabs" aria-label="Views"><a href="#gifts" id="tGifts">Gifts</a><a href="#people" id="tPeople">People</a><a href="#received" id="tRecv">Received</a><a href="#shopping" id="tShop">Shopping list</a><a href="#later" id="tLater">Next year</a></nav>
+<nav class="tabs" aria-label="Views"><a href="#gifts" id="tGifts">Gifts</a><a href="#people" id="tPeople">People</a><a href="#received" id="tRecv">Received</a><a href="#shopping" id="tShop">Shopping list</a><a href="#later" id="tLater">Next year</a><a href="#birthdays" id="tBday">Birthdays</a></nav>
 <div class="tools" id="tools">
   <form id="addP"><input id="pName" placeholder="Add a person…" aria-label="New person's name" autocomplete="off"><button class="btn">Add person</button></form>
   <div class="filt" role="group" aria-label="Show" id="filt">
@@ -245,7 +261,7 @@ const addForm=(pid,label)=>`<form class="add${openAdd.has(pid)?" open":""}" data
   <div class="more"><input name="w" placeholder="Store or https:// link" aria-label="Where to buy"><select name="s" aria-label="Status">${STAT.map(x=>`<option value="${x}">${LBL[x]}</option>`).join("")}</select><textarea name="no" placeholder="Notes (size, color…)" aria-label="Notes"></textarea></div>
   <button type="button" class="btn ghost" data-a="more" style="grid-column:1/-1;min-height:36px;font-size:14px">${openAdd.has(pid)?"Fewer details":"More details"}</button></form>`;
 
-function view(){const h=location.hash.slice(1);if(h.startsWith("p-")&&pp(h.slice(2)))return{v:"profile",id:h.slice(2)};return{v:["people","received","shopping","later"].includes(h)?h:"gifts"}}
+function view(){const h=location.hash.slice(1);if(h.startsWith("p-")&&pp(h.slice(2)))return{v:"profile",id:h.slice(2)};return{v:["people","received","shopping","later","birthdays"].includes(h)?h:"gifts"}}
 
 function renderTop(){
   const o=occ();
@@ -269,6 +285,19 @@ function laterRow(g){return `<li class="g lt" data-g="${g.id}" data-p="${g.pid}"
   <span style="display:flex;gap:2px;align-items:center"><button class="use" data-a="usenow" title="Move to ${esc(occ().name)}">Use now</button><button class="ico" data-a="gedit" aria-label="Edit ${esc(g.name)}" title="Edit"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4"/></svg></button></span></li>`}
 const laterForm=pid=>`<form class="add" data-a="addg" data-p="${pid}" data-kind="later"><input name="n" placeholder="Gift idea" aria-label="Idea for next year" required autocomplete="off"><input name="pr" type="number" min="0" step="0.01" inputmode="decimal" placeholder="$" aria-label="Price"><button class="btn">Save</button></form>`;
 function laterBlock(p){const ls=laterOf(p.id);return `<details class="later" data-p="${p.id}"${openLater.has(p.id)?" open":""}><summary>${BULB}Ideas for next year${ls.length?` <small>(${ls.length})</small>`:""}</summary><ul>${ls.map(laterRow).join("")}</ul>${laterForm(p.id)}</details>`}
+const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+const bdOcc=(p,b)=>state.occasions.find(o=>o.bdFor===p.id&&o.date===iso(b.d));
+function renderBirthdays(){
+  const rows=state.people.map(p=>({p,b:nextBday(p.birthday)})).filter(x=>x.b).sort((a,b)=>a.b.days-b.b.days||a.p.name.localeCompare(b.p.name));
+  const missing=state.people.filter(p=>!nextBday(p.birthday)).sort((a,b)=>a.name.localeCompare(b.name));
+  const months=[];for(const r of rows){const k=r.b.d.toLocaleDateString(undefined,{month:"long",year:"numeric"});let m=months[months.length-1];if(!m||m.k!==k)months.push(m={k,rows:[]});m.rows.push(r)}
+  const nx=rows[0];const when=n=>n===0?"Today!":n===1?"Tomorrow":`In ${n} days`;
+  return `<section class="shop"><div class="card"><h3 style="margin-bottom:4px">Birthdays</h3><p style="margin:0;color:var(--mute)">${nx?`Next up: ${esc(nx.p.name)}, ${nx.b.days===0?"today":nx.b.days===1?"tomorrow":`in ${nx.b.days} days (${fmtDay(nx.b.d)})`}. ${rows.filter(r=>r.b.days<=30).length} in the next 30 days.`:"No birthdays saved yet. Add them below."} “Plan gifts” sets up a birthday occasion with that person on it.</p></div>
+  ${months.length?`<div class="bdl">${months.map(m=>`<div class="card bmon"><h3>${esc(m.k)}</h3>${m.rows.map(({p,b})=>{const oc=bdOcc(p,b);return `<div class="bd${b.days===0?" today":""}" data-p="${p.id}">
+    <div class="cal" aria-hidden="true"><span>${b.d.toLocaleDateString(undefined,{month:"short"})}</span><b>${b.d.getDate()}</b></div>
+    <div class="who"><a href="#p-${p.id}">${esc(p.name)}</a><small><span class="${b.days<=14?"soon":""}">${when(b.days)}</span>${b.turns?` · turning ${b.turns}`:""}${p.rel?` · ${esc(p.rel)}`:""}${oc?` · ${giftsOf(p.id,oc.id).length} gift${giftsOf(p.id,oc.id).length==1?"":"s"} planned`:""}</small></div>
+    <button class="btn ${oc?"ghost":""}" type="button" data-a="planbd">${oc?"Open gifts":"Plan gifts"}</button></div>`}).join("")}</div>`).join("")}</div>`:""}
+  ${missing.length?`<div class="card"><h3>No birthday saved</h3><div class="nobd">${missing.map(p=>`<label data-p="${p.id}">${esc(p.name)}<input type="date" data-f="birthday" aria-label="Birthday for ${esc(p.name)}"></label>`).join("")}</div></div>`:""}</section>`}
 function renderLater(){
   const people=[...state.people].sort((a,b)=>laterOf(b.id).length-laterOf(a.id).length||a.name.localeCompare(b.name));const withIdeas=people.filter(p=>laterOf(p.id).length);const total=state.gifts.filter(g=>!g.oid).length;
   return `<section class="shop"><div class="card"><h3 style="margin-bottom:4px">Ideas for next year</h3><p style="margin:0 0 14px;color:var(--mute)">${total?`${total} idea${total==1?"":"s"} saved for ${withIdeas.length} ${withIdeas.length==1?"person":"people"}. Tap “Use now” to move one onto ${esc(occ().name)}.`:"Spot something they'd love but it's too late, or too early? Save it here so you have a head start next time."}</p>
@@ -353,10 +382,10 @@ function renderShopping(){
 function shopText(){const o=occ();return `Shopping list: ${o.name}`+shopGroups().map(x=>{const left=x.items.filter(g=>g.status==="idea");if(!left.length)return"";return `\n\n${x.name||"No store picked yet"}\n`+left.map(g=>`- ${g.name} (${isStuff(g)?"stocking stuffer ":""}for ${pp(g.pid).name})${g.price?" "+money(g.price):""}${g.notes?" - "+g.notes:""}`).join("\n")}).join("")}
 function render(){
   renderTop();const v=view();
-  $("tGifts").setAttribute("aria-current",v.v==="gifts"?"page":"false");$("tPeople").setAttribute("aria-current",v.v==="people"?"page":"false");$("tRecv").setAttribute("aria-current",v.v==="received"?"page":"false");$("tShop").setAttribute("aria-current",v.v==="shopping"?"page":"false");$("tLater").setAttribute("aria-current",v.v==="later"?"page":"false");
+  $("tGifts").setAttribute("aria-current",v.v==="gifts"?"page":"false");$("tPeople").setAttribute("aria-current",v.v==="people"?"page":"false");$("tRecv").setAttribute("aria-current",v.v==="received"?"page":"false");$("tShop").setAttribute("aria-current",v.v==="shopping"?"page":"false");$("tLater").setAttribute("aria-current",v.v==="later"?"page":"false");$("tBday").setAttribute("aria-current",v.v==="birthdays"?"page":"false");
   $("pplList").innerHTML=state.people.map(p=>`<option value="${esc(p.name)}">`).join("");
-  $("tools").style.display=["profile","received","shopping","later"].includes(v.v)?"none":"";$("filt").style.display=v.v==="gifts"?"":"none";$("q").style.display=v.v==="people"?"":"none";
-  $("main").innerHTML=v.v==="profile"?renderProfile(v.id):v.v==="received"?renderReceived():v.v==="shopping"?renderShopping():v.v==="later"?renderLater():v.v==="people"?renderPeople():renderGifts();
+  $("tools").style.display=["profile","received","shopping","later","birthdays"].includes(v.v)?"none":"";$("filt").style.display=v.v==="gifts"?"":"none";$("q").style.display=v.v==="people"?"":"none";
+  $("main").innerHTML=v.v==="profile"?renderProfile(v.id):v.v==="received"?renderReceived():v.v==="shopping"?renderShopping():v.v==="later"?renderLater():v.v==="birthdays"?renderBirthdays():v.v==="people"?renderPeople():renderGifts();
 }
 
 function save(){
@@ -401,6 +430,9 @@ main.addEventListener("click",async e=>{const a=e.target.closest("[data-a]");if(
   const p=P(a);
   if(k==="drop"){const o=occ();if(await ask(`Take ${p.name} off ${o.name}?`,`<p style="margin:0">Their profile and any gift ideas stay saved. You can add them back from the People tab.</p>`)){o.pids=o.pids.filter(x=>x!==p.id);commit()}}
   else if(k==="delp"){if(await ask(`Delete ${p.name}?`,`<p style="margin:0">This removes their profile, sizes and every gift logged for them.</p>`)){state.people=state.people.filter(x=>x!==p);state.gifts=state.gifts.filter(g=>g.pid!==p.id);state.received.forEach(r=>{if(r.pid===p.id){r.from=p.name;r.pid=""}});state.occasions.forEach(o=>o.pids=o.pids.filter(x=>x!==p.id));location.hash="people";commit()}}
+  else if(k==="planbd"){const b=nextBday(p.birthday);if(!b)return;let o=bdOcc(p,b);
+    if(!o){o={id:uid(),name:`${p.name}'s birthday ${b.d.getFullYear()}`,date:iso(b.d),pids:[p.id],bdFor:p.id,stockings:false};state.occasions.push(o)}
+    state.cur=o.id;filter="all";syncFilt();location.hash="gifts";commit()}
   else if(k==="usenow"){const g=G(a),o=occ();g.oid=o.id;g.status="idea";if(!o.pids.includes(p.id))o.pids.push(p.id);commit()}
   else if(k==="cycle"){const g=G(a);g.status=STAT[(STAT.indexOf(g.status)+1)%3];commit()}
   else if(k==="tick"){const g=G(a);g.status=a.checked?"bought":"idea";commit()}
