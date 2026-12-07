@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Gift Tracker</title>
-<meta name="claude:search" content="A personal gift tracker for Christmas, birthdays and any other occasion. Each person has a profile with clothing sizes, likes, dislikes, favorite stores, hints and past gifts, and each occasion shows paper gift tags with budgets, gift ideas, prices and an idea, bought or wrapped status. Similar to a gift planner, wish list keeper or holiday shopping list.">
+<meta name="claude:search" content="A personal gift tracker for Christmas, birthdays and any other occasion. Each person has a profile with clothing sizes, likes, dislikes, favorite stores, hints and past gifts, and each occasion shows paper gift tags with budgets, gift ideas, prices and an idea, bought or wrapped status. Similar to a gift planner, wish list keeper or holiday shopping list. A Received tab logs gifts you were given, with a checkbox for each thank-you note sent.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -117,6 +117,20 @@ dialog .row{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
 .plist{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:4px 10px;max-height:220px;overflow:auto;padding:4px 0}
 .plist label,.cb{display:flex;gap:8px;align-items:center;min-height:36px}
 .plist input,.cb input{width:20px;min-height:20px;accent-color:var(--pine)}
+
+.recv{max-width:calc(1240px + 10vw);margin:0 auto;padding:16px max(5vw,16px) 60px;display:grid;gap:18px}
+.rform{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) minmax(0,1.3fr) auto;gap:8px;align-items:end}
+.rhead{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;justify-content:space-between}
+.rhead p{margin:0;color:var(--mute)}
+.r{display:grid;grid-template-columns:1fr auto auto;gap:12px;align-items:center;padding:12px 0;border-top:1px dashed var(--line)}
+.r .who{color:var(--mute);font-size:14px}
+.r .who a{color:var(--ink)}
+.r.thanked .gn{color:var(--mute);text-decoration:line-through;text-decoration-color:var(--line)}
+.ty{display:flex;gap:8px;align-items:center;font-size:14px;font-weight:600;white-space:nowrap;min-height:44px;cursor:pointer}
+.ty input{width:24px;height:24px;min-height:24px;accent-color:var(--pine)}
+.r .acts{display:flex;align-items:center;gap:2px}
+@media(max-width:800px){.rform{grid-template-columns:1fr 1fr}.rform .btn{grid-column:1/-1}}
+@media(max-width:600px){.rform{grid-template-columns:1fr}.r{grid-template-columns:1fr auto}.r .ty{grid-column:1/-1;order:3}}
 @media(max-width:800px){.pcols{grid-template-columns:1fr}}
 @media(max-width:600px){.add{grid-template-columns:1fr 80px}.add .btn{grid-column:1/-1}.more{grid-template-columns:1fr}.stat b{font-size:24px}.tabs a{padding:10px 12px}}
 @media(prefers-reduced-motion:reduce){.bar i{transition:none}}
@@ -135,7 +149,7 @@ dialog .row{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
   </div>
 </header>
 
-<nav class="tabs" aria-label="Views"><a href="#gifts" id="tGifts">Gifts</a><a href="#people" id="tPeople">People</a></nav>
+<nav class="tabs" aria-label="Views"><a href="#gifts" id="tGifts">Gifts</a><a href="#people" id="tPeople">People</a><a href="#received" id="tRecv">Received</a></nav>
 <div class="tools" id="tools">
   <form id="addP"><input id="pName" placeholder="Add a person…" aria-label="New person's name" autocomplete="off"><button class="btn">Add person</button></form>
   <div class="filt" role="group" aria-label="Show" id="filt">
@@ -147,6 +161,7 @@ dialog .row{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
 </div>
 
 <main id="main"></main>
+<datalist id="pplList"></datalist>
 <p class="note" id="saveNote">Your list saves automatically.</p>
 
 <dialog id="dlg"><form method="dialog" id="dlgForm"><h3 id="dlgMsg" style="font-size:20px;margin-bottom:12px"></h3><div id="dlgBody"></div><div class="row"><button class="btn ghost" value="cancel">Cancel</button><button class="btn" value="ok">OK</button></div></form></dialog>
@@ -164,13 +179,13 @@ const FIELDS=[["rel","Relationship","e.g. Sister, Rachel's dad"],["birthday","Bi
 const person=(id,name,x)=>Object.assign({id,name,rel:"",birthday:"",sizes:{},likes:"",colors:"",brands:"",avoid:"",has:"",hints:"",notes:"",budgets:{}},x||{});
 function migrate(s){
   if(!s||typeof s!=="object")return null;
-  if(s.v===2&&Array.isArray(s.people))return s;
+  if(s.v===2&&Array.isArray(s.people)){if(!Array.isArray(s.received))s.received=[];return s}
   if(Array.isArray(s.people)){const oid=uid();const gifts=[];
     const people=s.people.map(p=>{(p.gifts||[]).forEach(g=>gifts.push(Object.assign({},g,{pid:p.id,oid})));return person(p.id,p.name,{budgets:p.budget?{[oid]:+p.budget}:{}})});
-    return{v:2,cur:oid,occasions:[{id:oid,name:"Christmas 2026",date:"2026-12-25",pids:people.map(p=>p.id)}],people,gifts}}
+    return{v:2,cur:oid,occasions:[{id:oid,name:"Christmas 2026",date:"2026-12-25",pids:people.map(p=>p.id)}],people,gifts,received:[]}}
   return null}
 const fresh=()=>migrate({people:SEED.map(n=>({id:uid(),name:n,budget:0,gifts:[]}))});
-let state=null,filter="all",openAdd=new Set(),docRef=null,saveT=null,lastJSON="",q="";
+let state=null,rfilter="all",filter="all",openAdd=new Set(),docRef=null,saveT=null,lastJSON="",q="";
 try{state=migrate(JSON.parse(localStorage.getItem(LS)))}catch(e){}
 if(!state)state=fresh();
 
@@ -194,7 +209,7 @@ const addForm=(pid,label)=>`<form class="add${openAdd.has(pid)?" open":""}" data
   <div class="more"><input name="w" placeholder="Store or https:// link" aria-label="Where to buy"><select name="s" aria-label="Status">${STAT.map(x=>`<option value="${x}">${LBL[x]}</option>`).join("")}</select><textarea name="no" placeholder="Notes (size, color…)" aria-label="Notes"></textarea></div>
   <button type="button" class="btn ghost" data-a="more" style="grid-column:1/-1;min-height:36px;font-size:14px">${openAdd.has(pid)?"Fewer details":"More details"}</button></form>`;
 
-function view(){const h=location.hash.slice(1);if(h.startsWith("p-")&&pp(h.slice(2)))return{v:"profile",id:h.slice(2)};return{v:h==="people"?"people":"gifts"}}
+function view(){const h=location.hash.slice(1);if(h.startsWith("p-")&&pp(h.slice(2)))return{v:"profile",id:h.slice(2)};return{v:h==="people"?"people":h==="received"?"received":"gifts"}}
 
 function renderTop(){
   const o=occ();
@@ -207,7 +222,7 @@ function renderTop(){
   $("days").textContent=parts.join(" · ");
   let spent=0,budget=0,n=0,wr=0,ready=0;const ps=o.pids.map(pp).filter(Boolean);
   for(const p of ps){const s=pStat(p,o.id);spent+=s.sp;budget+=+(p.budgets[o.id]||0);n+=s.gs.length;wr+=s.gs.filter(g=>g.status==="wrapped").length;if(s.done)ready++}
-  $("stats").innerHTML=`<div class="stat"><b>${money(spent)}</b><span>spent${budget?` of ${money(budget)} budget`:""}</span></div><div class="stat"><b>${ready} / ${ps.length}</b><span>people covered</span></div><div class="stat"><b>${wr} / ${n}</b><span>gifts wrapped</span></div>`;
+  $("stats").innerHTML=`<div class="stat"><b>${money(spent)}</b><span>spent${budget?` of ${money(budget)} budget`:""}</span></div><div class="stat"><b>${ready} / ${ps.length}</b><span>people covered</span></div><div class="stat"><b>${wr} / ${n}</b><span>gifts wrapped</span></div>${(()=>{const r=state.received.filter(x=>x.oid===o.id);return r.length?`<div class="stat"><b>${r.filter(x=>x.thanked).length} / ${r.length}</b><span>thank-yous sent</span></div>`:""})()}`;
   $("prog").style.width=(n?wr/n*100:0)+"%";
 }
 
@@ -245,13 +260,30 @@ function renderProfile(id){
   </div></div>
   <div class="stack"><div class="card"><h3>Sizes</h3><div class="sizes">${SIZES.map(([k,l])=>`<label class="f">${l}<input data-s="${k}" value="${esc(p.sizes[k]||"")}" autocomplete="off"></label>`).join("")}</div></div>
   <div class="card hist"><h3>Gifts</h3>${byOcc.length?byOcc.map(r=>`<h4>${esc(r.x.name)}</h4><ul>${r.gs.map(g=>giftRow(g,1)).join("")}</ul>`).join(""):`<p class="empty">No gifts logged yet.</p>`}
-    <h4>Add an idea for ${esc(o.name)}</h4>${addForm(p.id)}</div></div></div></section>`}
+    <h4>Add an idea for ${esc(o.name)}</h4>${addForm(p.id)}</div>
+  ${(()=>{const rs=state.received.filter(r=>r.pid===p.id);return `<div class="card"><h3>Gifts from ${esc(p.name)}</h3>${rs.length?`<ul>${rs.map(r=>recvRow(r,1)).join("")}</ul>`:`<p class="empty">Nothing logged yet. Use the Received tab when you open their gift.</p>`}</div>`})()}</div></div></section>`}
 
+const fromName=r=>{const p=r.pid&&pp(r.pid);return p?p.name:(r.from||"Someone")};
+function recvRow(r,showOcc){const p=r.pid&&pp(r.pid);const oc=state.occasions.find(x=>x.id===r.oid);
+  return `<li class="r${r.thanked?" thanked":""}" data-r="${r.id}"><div><div class="gn">${esc(r.name)}</div><div class="who">${showOcc?esc(oc?oc.name:""):`From ${p?`<a href="#p-${p.id}">${esc(p.name)}</a>`:esc(fromName(r))}`}${r.notes?" · "+esc(r.notes):""}</div></div>
+  <label class="ty"><input type="checkbox" data-a="thank" ${r.thanked?"checked":""}> Thank-you sent</label>
+  <span class="acts"><button class="ico" data-a="redit" aria-label="Edit ${esc(r.name)}" title="Edit"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4"/></svg></button></span></li>`}
+function renderReceived(){
+  const o=occ();const all=state.received.filter(r=>r.oid===o.id);const done=all.filter(r=>r.thanked).length;
+  const list=all.filter(r=>rfilter==="all"||!r.thanked);
+  return `<section class="recv"><div class="card"><h3>Log a gift you received</h3>
+  <form class="rform" id="rform"><label class="f">From<input name="from" list="pplList" required autocomplete="off" placeholder="Who gave it"></label>
+  <label class="f">Gift<input name="n" required autocomplete="off" placeholder="What they gave you"></label>
+  <label class="f">Notes<input name="no" autocomplete="off" placeholder="Optional"></label><button class="btn">Add</button></form></div>
+  <div class="card"><div class="rhead"><div><h3 style="margin-bottom:4px">Received for ${esc(o.name)}</h3><p>${all.length?(done===all.length?`All ${all.length} thank-you${all.length==1?"":"s"} sent.`:`${all.length-done} thank-you${all.length-done==1?"":"s"} still to send, ${done} of ${all.length} done.`):"Nothing logged yet."}</p></div>
+  <div class="filt" role="group" aria-label="Show"><button type="button" data-a="rf" data-f="all" aria-pressed="${rfilter==="all"}">All</button><button type="button" data-a="rf" data-f="todo" aria-pressed="${rfilter==="todo"}">Still to thank</button></div></div>
+  <ul>${list.length?list.map(r=>recvRow(r)).join(""):`<li class="empty">${all.length?"Every thank-you is sent. Nice work.":"Add gifts above as you open them."}</li>`}</ul></div></section>`}
 function render(){
   renderTop();const v=view();
-  $("tGifts").setAttribute("aria-current",v.v==="gifts"?"page":"false");$("tPeople").setAttribute("aria-current",v.v==="people"?"page":"false");
-  $("tools").style.display=v.v==="profile"?"none":"";$("filt").style.display=v.v==="gifts"?"":"none";$("q").style.display=v.v==="people"?"":"none";
-  $("main").innerHTML=v.v==="profile"?renderProfile(v.id):v.v==="people"?renderPeople():renderGifts();
+  $("tGifts").setAttribute("aria-current",v.v==="gifts"?"page":"false");$("tPeople").setAttribute("aria-current",v.v==="people"?"page":"false");$("tRecv").setAttribute("aria-current",v.v==="received"?"page":"false");
+  $("pplList").innerHTML=state.people.map(p=>`<option value="${esc(p.name)}">`).join("");
+  $("tools").style.display=v.v==="profile"||v.v==="received"?"none":"";$("filt").style.display=v.v==="gifts"?"":"none";$("q").style.display=v.v==="people"?"":"none";
+  $("main").innerHTML=v.v==="profile"?renderProfile(v.id):v.v==="received"?renderReceived():v.v==="people"?renderPeople():renderGifts();
 }
 
 function save(){
@@ -271,7 +303,7 @@ async function occDialog(o){
   <div class="plist">${state.people.map(p=>`<label><input type="checkbox" name="pid" value="${p.id}" ${!o||o.pids.includes(p.id)?"checked":""}> ${esc(p.name)}</label>`).join("")}</div>
   ${o&&state.occasions.length>1?`<label class="cb" style="color:var(--red)"><input type="checkbox" name="rm"> Delete this occasion and its gifts</label>`:""}</div>`);
   if(!f)return;
-  if(o&&f.get("rm")){state.occasions=state.occasions.filter(x=>x!==o);state.gifts=state.gifts.filter(g=>g.oid!==o.id);state.cur=state.occasions[0].id;return commit()}
+  if(o&&f.get("rm")){state.occasions=state.occasions.filter(x=>x!==o);state.gifts=state.gifts.filter(g=>g.oid!==o.id);state.received=state.received.filter(r=>r.oid!==o.id);state.cur=state.occasions[0].id;return commit()}
   const name=(f.get("n")||"").trim()||"Untitled occasion",pids=f.getAll("pid");
   if(o){o.name=name;o.date=f.get("d")||"";o.pids=pids}else{const n={id:uid(),name,date:f.get("d")||"",pids};state.occasions.push(n);state.cur=n.id}
   if(location.hash!=="#gifts")location.hash="gifts";commit()}
@@ -284,16 +316,26 @@ $("filt").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)
 $("q").addEventListener("input",e=>{q=e.target.value;$("main").innerHTML=renderPeople()});
 
 const main=$("main");
-main.addEventListener("click",async e=>{const a=e.target.closest("[data-a]");if(!a)return;const k=a.dataset.a;const p=P(a);
+const R=el=>state.received.find(r=>r.id===el.closest("[data-r]")?.dataset.r);
+const matchP=n=>state.people.find(p=>p.name.trim().toLowerCase()===n.trim().toLowerCase());
+main.addEventListener("click",async e=>{const a=e.target.closest("[data-a]");if(!a)return;const k=a.dataset.a;
+  if(k==="rf"){rfilter=a.dataset.f;return render()}
+  if(k==="redit"){const r=R(a);const f=await ask("Edit received gift",`<div class="edit"><label class="f">From<input name="from" list="pplList" value="${esc(fromName(r))}"></label><label class="f">Gift<input name="n" value="${esc(r.name)}"></label><label class="f">Notes<input name="no" value="${esc(r.notes)}"></label><label class="f">Occasion<select name="o">${state.occasions.map(x=>`<option value="${x.id}"${x.id===r.oid?" selected":""}>${esc(x.name)}</option>`).join("")}</select></label><label class="cb"><input type="checkbox" name="rm"> Delete this entry</label></div>`);
+    if(!f)return;if(f.get("rm"))state.received=state.received.filter(x=>x!==r);else{const fr=(f.get("from")||"").trim();const m=matchP(fr);r.pid=m?m.id:"";r.from=m?"":fr;r.name=(f.get("n")||"").trim()||r.name;r.notes=(f.get("no")||"").trim();r.oid=f.get("o")}return commit()}
+  if(k==="thank")return;
+  const p=P(a);
   if(k==="drop"){const o=occ();if(await ask(`Take ${p.name} off ${o.name}?`,`<p style="margin:0">Their profile and any gift ideas stay saved. You can add them back from the People tab.</p>`)){o.pids=o.pids.filter(x=>x!==p.id);commit()}}
-  else if(k==="delp"){if(await ask(`Delete ${p.name}?`,`<p style="margin:0">This removes their profile, sizes and every gift logged for them.</p>`)){state.people=state.people.filter(x=>x!==p);state.gifts=state.gifts.filter(g=>g.pid!==p.id);state.occasions.forEach(o=>o.pids=o.pids.filter(x=>x!==p.id));location.hash="people";commit()}}
+  else if(k==="delp"){if(await ask(`Delete ${p.name}?`,`<p style="margin:0">This removes their profile, sizes and every gift logged for them.</p>`)){state.people=state.people.filter(x=>x!==p);state.gifts=state.gifts.filter(g=>g.pid!==p.id);state.received.forEach(r=>{if(r.pid===p.id){r.from=p.name;r.pid=""}});state.occasions.forEach(o=>o.pids=o.pids.filter(x=>x!==p.id));location.hash="people";commit()}}
   else if(k==="cycle"){const g=G(a);g.status=STAT[(STAT.indexOf(g.status)+1)%3];commit()}
   else if(k==="tick"){const g=G(a);g.status=a.checked?"bought":"idea";commit()}
   else if(k==="more"){openAdd.has(p.id)?openAdd.delete(p.id):openAdd.add(p.id);render()}
   else if(k==="gedit"){const g=G(a);const f=await ask(`Edit gift for ${p.name}`,`<div class="edit"><input name="n" value="${esc(g.name)}" aria-label="Gift"><input name="pr" type="number" step="0.01" min="0" value="${g.price||""}" placeholder="Price" aria-label="Price"><input name="w" value="${esc(g.where)}" placeholder="Store or https:// link" aria-label="Where"><select name="s" aria-label="Status">${STAT.map(x=>`<option value="${x}"${x===g.status?" selected":""}>${LBL[x]}</option>`).join("")}</select><select name="o" aria-label="Occasion">${state.occasions.map(x=>`<option value="${x.id}"${x.id===g.oid?" selected":""}>${esc(x.name)}</option>`).join("")}</select><textarea name="no" placeholder="Notes" aria-label="Notes">${esc(g.notes)}</textarea><label class="cb"><input type="checkbox" name="rm"> Delete this gift</label></div>`);
     if(!f)return;if(f.get("rm")){state.gifts=state.gifts.filter(x=>x!==g)}else{g.name=f.get("n").trim()||g.name;g.price=+f.get("pr")||0;g.where=f.get("w").trim();g.status=f.get("s");g.notes=f.get("no").trim();g.oid=f.get("o")}commit()}
 });
-main.addEventListener("submit",e=>{e.preventDefault();const f=e.target,p=P(f),o=occ();const d=new FormData(f);const n=(d.get("n")||"").trim();if(!n)return;
+main.addEventListener("submit",e=>{e.preventDefault();const f=e.target,o=occ();
+  if(f.id==="rform"){const d=new FormData(f);const fr=(d.get("from")||"").trim(),n=(d.get("n")||"").trim();if(!fr||!n)return;const m=matchP(fr);
+    state.received.unshift({id:uid(),oid:o.id,pid:m?m.id:"",from:m?"":fr,name:n,notes:(d.get("no")||"").trim(),thanked:false});commit();const i=document.querySelector("#rform input[name=from]");i&&i.focus();return}
+  const p=P(f);const d=new FormData(f);const n=(d.get("n")||"").trim();if(!n)return;
   state.gifts.push({id:uid(),pid:p.id,oid:o.id,name:n,price:+d.get("pr")||0,where:(d.get("w")||"").trim(),status:d.get("s")||"idea",notes:(d.get("no")||"").trim()});
   if(!o.pids.includes(p.id))o.pids.push(p.id);commit();
   const nf=document.querySelector(`form[data-p="${p.id}"] input[name=n]`);nf&&nf.focus()});
@@ -301,7 +343,7 @@ let typeT=null;
 main.addEventListener("input",e=>{const a=e.target,p=P(a);if(!p)return;
   if(a.dataset.f){p[a.dataset.f]=a.dataset.f==="name"?(a.value.trim()||p.name):a.value}else if(a.dataset.s){p.sizes[a.dataset.s]=a.value.trim()}else return;
   clearTimeout(typeT);typeT=setTimeout(()=>{save();renderTop()},400)});
-main.addEventListener("change",e=>{const a=e.target,p=P(a);if(!p)return;
+main.addEventListener("change",e=>{const a=e.target;if(a.dataset.a==="thank"){const r=R(a);r.thanked=a.checked;return commit()}const p=P(a);if(!p)return;
   if(a.dataset.a==="budget"){p.budgets[occ().id]=+a.value||0;commit()}
   else if(a.dataset.a==="onocc"){const o=occ();o.pids=a.checked?[...o.pids,p.id]:o.pids.filter(x=>x!==p.id);save();renderTop()}
   else if(a.dataset.f==="birthday"||a.dataset.f==="name"){save();render()}});
