@@ -1,0 +1,18 @@
+# CLAUDE.md
+
+## Git workflow
+
+When a change is done, don't ask for permission at any step:
+
+1. Commit it.
+2. Push the branch.
+3. Open a pull request into `master`.
+4. Merge the pull request.
+
+Then tell me what was merged, with the PR link.
+
+## Project notes
+
+- `gift-tracker/index.html` is a self-contained gift tracker: one HTML file with inline CSS and JS, no build step.
+- It is also published as a claude.ai artifact. After changing it, republish the artifact as well as merging.
+- Saved data is a JSON blob in `localStorage` (key `xmas-gift-tracker-v1`), synced through the artifact's `db`. Keep older saved data loading when the data shape changes (see `migrate()`).
