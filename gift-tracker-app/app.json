@@ -1,0 +1,33 @@
+{
+  "expo": {
+    "name": "Gift Tracker",
+    "slug": "gift-tracker",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.giftnotes.tracker"
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#1f4d36",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "package": "com.giftnotes.tracker"
+    },
+    "web": {
+      "favicon": "./assets/favicon.png",
+      "output": "single"
+    },
+    "plugins": [
+      "expo-router",
+      "@react-native-community/datetimepicker",
+      "expo-font"
+    ],
+    "scheme": "gifttracker"
+  }
+}
