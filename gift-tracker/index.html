@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Gift Tracker</title>
-<meta name="claude:search" content="A personal gift tracker for Christmas, birthdays and any other occasion. Each person has a profile with clothing sizes, likes, dislikes, favorite stores, hints and past gifts, and each occasion shows paper gift tags with budgets, gift ideas, prices and an idea, bought or wrapped status. Similar to a gift planner, wish list keeper or holiday shopping list. A Shopping list tab groups every gift still to buy by store, with subtotals. A Received tab logs gifts you were given, with a checkbox for each thank-you note sent.">
+<meta name="claude:search" content="A personal gift tracker for Christmas, birthdays and any other occasion. Christmas tags also hold a stocking stuffers list. Each person has a profile with clothing sizes, likes, dislikes, favorite stores, hints and past gifts, and each occasion shows paper gift tags with budgets, gift ideas, prices and an idea, bought or wrapped status. Similar to a gift planner, wish list keeper or holiday shopping list. A Shopping list tab groups every gift still to buy by store, with subtotals. A Received tab logs gifts you were given, with a checkbox for each thank-you note sent.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -144,6 +144,13 @@ dialog .row{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
 .si .for a{color:var(--ink)}
 .si .for a.lnk{color:var(--red)}
 .si.got .gn{text-decoration:line-through;color:var(--mute)}
+
+.stk{margin-top:14px;padding-top:12px;border-top:1.5px solid var(--line)}
+.stk h4{display:flex;align-items:center;gap:8px;margin:0 0 2px;font-size:16px}
+.stk h4 svg{color:var(--red);flex:none}
+.stk h4 small{margin-left:auto;font-weight:500;color:var(--mute);font-size:13px;white-space:nowrap}
+.stk .g:first-child{border-top:0}
+.chip.sk{background:color-mix(in srgb,var(--red) 14%,transparent);color:var(--red);margin-left:6px;vertical-align:1px}
 @media(max-width:800px){.pcols{grid-template-columns:1fr}}
 @media(max-width:600px){.add{grid-template-columns:1fr 80px}.add .btn{grid-column:1/-1}.more{grid-template-columns:1fr}.stat b{font-size:24px}.tabs a{padding:10px 12px}}
 @media(prefers-reduced-motion:reduce){.bar i{transition:none}}
@@ -211,11 +218,14 @@ const today=()=>{const t=new Date();return new Date(t.getFullYear(),t.getMonth()
 function daysTo(d){return Math.round((d-today())/864e5)}
 function nextBday(s){const p=ymd(s);if(!p)return null;const t=today();let d=new Date(t.getFullYear(),p[1],p[2]);if(d<t)d=new Date(t.getFullYear()+1,p[1],p[2]);return{d,days:daysTo(d),turns:p[0]>1900?d.getFullYear()-p[0]:null}}
 const fmtDay=d=>d.toLocaleDateString(undefined,{month:"short",day:"numeric"});
-function pStat(p,oid){const gs=giftsOf(p.id,oid);const sp=gs.filter(g=>g.status!=="idea").reduce((a,g)=>a+(+g.price||0),0);const planned=gs.reduce((a,g)=>a+(+g.price||0),0);return{gs,sp,planned,done:gs.length>0&&gs.every(g=>g.status!=="idea")}}
+const STK=`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M8 2h9v4H8zM9 6h7v7l-4.5 5.5a3.5 3.5 0 0 1-5.6-4.2L9 11z"/></svg>`;
+const isStuff=g=>g.kind==="stuffer";
+const stockOn=o=>typeof o.stockings==="boolean"?o.stockings:/christmas|xmas/i.test(o.name||"");
+function pStat(p,oid){const gs=giftsOf(p.id,oid);const main=gs.filter(g=>!isStuff(g)),stuff=gs.filter(isStuff);const sp=gs.filter(g=>g.status!=="idea").reduce((a,g)=>a+(+g.price||0),0);const planned=gs.reduce((a,g)=>a+(+g.price||0),0);return{gs,main,stuff,sp,planned,done:main.length>0&&main.every(g=>g.status!=="idea")}}
 function sizeChips(p){return SIZES.filter(([k])=>p.sizes[k]).map(([k,l])=>`<span class="chip">${esc(l.split(" /")[0])} ${esc(p.sizes[k])}</span>`).join("")}
 function giftRow(g,hist){return `<li class="g is-${g.status}" data-g="${g.id}" data-p="${g.pid}">
   ${hist?"":`<input type="checkbox" class="chk" data-a="tick" ${g.status!=="idea"?"checked":""} aria-label="Bought ${esc(g.name)}">`}
-  <span class="nm">${esc(g.name)}${g.where||g.notes?`<small>${g.where?(/^https:\/\//i.test(g.where)?`<a href="${esc(g.where)}" target="_blank" rel="noopener">link</a>`:esc(g.where)):""}${g.where&&g.notes?" · ":""}${esc(g.notes||"")}</small>`:""}</span>
+  <span class="nm">${esc(g.name)}${hist&&isStuff(g)?`<span class="chip sk">Stocking</span>`:""}${g.where||g.notes?`<small>${g.where?(/^https:\/\//i.test(g.where)?`<a href="${esc(g.where)}" target="_blank" rel="noopener">link</a>`:esc(g.where)):""}${g.where&&g.notes?" · ":""}${esc(g.notes||"")}</small>`:""}</span>
   <span class="pr">${g.price?money(g.price):""}</span>
   <span style="display:flex;gap:2px"><button class="st ${g.status}" data-a="cycle" title="Change status">${LBL[g.status]}</button><button class="ico" data-a="gedit" aria-label="Edit ${esc(g.name)}" title="Edit"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4"/></svg></button></span></li>`}
 const addForm=(pid,label)=>`<form class="add${openAdd.has(pid)?" open":""}" data-a="addg" data-p="${pid}"><input name="n" placeholder="${esc(label||"Gift idea")}" aria-label="Gift" required autocomplete="off"><input name="pr" type="number" min="0" step="0.01" inputmode="decimal" placeholder="$" aria-label="Price"><button class="btn">Add</button>
@@ -250,8 +260,11 @@ function renderGifts(){
     ${p.likes||p.hints?`<p class="likes">${p.likes?`<b>Likes:</b> ${esc(p.likes)}`:""}${p.likes&&p.hints?" · ":""}${p.hints?`<b>Hints:</b> ${esc(p.hints)}`:""}</p>`:""}
     <div class="meta"><label class="budget">Budget <input type="number" min="0" step="1" inputmode="decimal" data-a="budget" value="${b||""}" placeholder="—" aria-label="Budget for ${esc(p.name)}"></label>
       <span class="${over?"over":""}">${money(s.planned)} planned${over?" · over budget":""}</span><span>${money(s.sp)} spent</span></div>
-    <ul>${s.gs.length?s.gs.map(g=>giftRow(g)).join(""):`<li class="empty">No gifts yet. Add an idea below.</li>`}</ul>
-    ${addForm(p.id)}</article>`}).join(""):`<p class="empty">${o.pids.length?"Nobody here for this filter.":"Nobody on this occasion yet. Add someone above, or tick people in the People tab."}</p>`}</div>`}
+    <ul>${s.main.length?s.main.map(g=>giftRow(g)).join(""):`<li class="empty">No gifts yet. Add an idea below.</li>`}</ul>
+    ${addForm(p.id)}
+    ${stockOn(o)?`<div class="stk"><h4>${STK}Stocking stuffers${s.stuff.length?`<small>${s.stuff.filter(g=>g.status!=="idea").length} of ${s.stuff.length} bought${s.stuff.some(g=>g.price)?` · ${money(s.stuff.reduce((a,g)=>a+(+g.price||0),0))}`:""}</small>`:""}</h4>
+      <ul>${s.stuff.map(g=>giftRow(g)).join("")}</ul>
+      <form class="add" data-a="addg" data-p="${p.id}" data-kind="stuffer"><input name="n" placeholder="Stocking stuffer" aria-label="Stocking stuffer" required autocomplete="off"><input name="pr" type="number" min="0" step="0.01" inputmode="decimal" placeholder="$" aria-label="Price"><button class="btn">Add</button></form></div>`:""}</article>`}).join(""):`<p class="empty">${o.pids.length?"Nobody here for this filter.":"Nobody on this occasion yet. Add someone above, or tick people in the People tab."}</p>`}</div>`}
 
 function renderPeople(){
   const o=occ();const t=q.toLowerCase();
@@ -306,10 +319,10 @@ function renderShopping(){
     return `<div class="card store"><h3><span class="${x.name?"":"none"}">${x.name?esc(x.name):"No store picked yet"}</span><small>${left.length} left${sub?` · ${money(sub)}`:""}</small></h3><ul>
     ${items.map(g=>{const p=pp(g.pid);const link=/^https:\/\//i.test(g.where||"");return `<li class="si${g.status!=="idea"?" got":""}" data-g="${g.id}" data-p="${g.pid}">
       <input type="checkbox" class="chk" data-a="tick" ${g.status!=="idea"?"checked":""} aria-label="Bought ${esc(g.name)}">
-      <span><span class="gn">${esc(g.name)}</span><span class="for">for <a href="#p-${p.id}">${esc(p.name)}</a>${link?` · <a class="lnk" href="${esc(g.where)}" target="_blank" rel="noopener">open link</a>`:""}${g.notes?" · "+esc(g.notes):""}</span></span>
+      <span><span class="gn">${esc(g.name)}</span><span class="for">${isStuff(g)?"stocking stuffer ":""}for <a href="#p-${p.id}">${esc(p.name)}</a>${link?` · <a class="lnk" href="${esc(g.where)}" target="_blank" rel="noopener">open link</a>`:""}${g.notes?" · "+esc(g.notes):""}</span></span>
       <span class="pr">${g.price?money(g.price):""}</span>
       <button class="ico" data-a="gedit" aria-label="Edit ${esc(g.name)}" title="Edit (set the store here)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4"/></svg></button></li>`}).join("")}</ul></div>`}).join("")}</div>`:""}</section>`}
-function shopText(){const o=occ();return `Shopping list: ${o.name}`+shopGroups().map(x=>{const left=x.items.filter(g=>g.status==="idea");if(!left.length)return"";return `\n\n${x.name||"No store picked yet"}\n`+left.map(g=>`- ${g.name} (for ${pp(g.pid).name})${g.price?" "+money(g.price):""}${g.notes?" - "+g.notes:""}`).join("\n")}).join("")}
+function shopText(){const o=occ();return `Shopping list: ${o.name}`+shopGroups().map(x=>{const left=x.items.filter(g=>g.status==="idea");if(!left.length)return"";return `\n\n${x.name||"No store picked yet"}\n`+left.map(g=>`- ${g.name} (${isStuff(g)?"stocking stuffer ":""}for ${pp(g.pid).name})${g.price?" "+money(g.price):""}${g.notes?" - "+g.notes:""}`).join("\n")}).join("")}
 function render(){
   renderTop();const v=view();
   $("tGifts").setAttribute("aria-current",v.v==="gifts"?"page":"false");$("tPeople").setAttribute("aria-current",v.v==="people"?"page":"false");$("tRecv").setAttribute("aria-current",v.v==="received"?"page":"false");$("tShop").setAttribute("aria-current",v.v==="shopping"?"page":"false");
@@ -333,11 +346,12 @@ async function occDialog(o){
   const f=await ask(o?"Edit occasion":"New occasion",`<div class="edit"><label class="f">Name<input name="n" required value="${esc(o?o.name:"")}" placeholder="e.g. Mom's birthday 2027"></label>
   <label class="f">Date<input type="date" name="d" value="${esc(o?o.date:"")}"></label><div class="f" style="font-weight:600;font-size:14px">Who's on the list</div>
   <div class="plist">${state.people.map(p=>`<label><input type="checkbox" name="pid" value="${p.id}" ${!o||o.pids.includes(p.id)?"checked":""}> ${esc(p.name)}</label>`).join("")}</div>
+  <label class="cb"><input type="checkbox" name="stk" ${o&&stockOn(o)?"checked":""}> Include stocking stuffers</label>
   ${o&&state.occasions.length>1?`<label class="cb" style="color:var(--red)"><input type="checkbox" name="rm"> Delete this occasion and its gifts</label>`:""}</div>`);
   if(!f)return;
   if(o&&f.get("rm")){state.occasions=state.occasions.filter(x=>x!==o);state.gifts=state.gifts.filter(g=>g.oid!==o.id);state.received=state.received.filter(r=>r.oid!==o.id);state.cur=state.occasions[0].id;return commit()}
-  const name=(f.get("n")||"").trim()||"Untitled occasion",pids=f.getAll("pid");
-  if(o){o.name=name;o.date=f.get("d")||"";o.pids=pids}else{const n={id:uid(),name,date:f.get("d")||"",pids};state.occasions.push(n);state.cur=n.id}
+  const name=(f.get("n")||"").trim()||"Untitled occasion",pids=f.getAll("pid");const stockings=!!f.get("stk")||(!o&&/christmas|xmas/i.test(name));
+  if(o){o.name=name;o.date=f.get("d")||"";o.pids=pids;o.stockings=stockings}else{const n={id:uid(),name,date:f.get("d")||"",pids,stockings};state.occasions.push(n);state.cur=n.id}
   if(location.hash!=="#gifts")location.hash="gifts";commit()}
 $("occNew").onclick=()=>occDialog();$("occEdit").onclick=()=>occDialog(occ());
 $("occSel").onchange=e=>{state.cur=e.target.value;commit()};
@@ -362,16 +376,16 @@ main.addEventListener("click",async e=>{const a=e.target.closest("[data-a]");if(
   else if(k==="cycle"){const g=G(a);g.status=STAT[(STAT.indexOf(g.status)+1)%3];commit()}
   else if(k==="tick"){const g=G(a);g.status=a.checked?"bought":"idea";commit()}
   else if(k==="more"){openAdd.has(p.id)?openAdd.delete(p.id):openAdd.add(p.id);render()}
-  else if(k==="gedit"){const g=G(a);const f=await ask(`Edit gift for ${p.name}`,`<div class="edit"><input name="n" value="${esc(g.name)}" aria-label="Gift"><input name="pr" type="number" step="0.01" min="0" value="${g.price||""}" placeholder="Price" aria-label="Price"><input name="w" value="${esc(g.where)}" placeholder="Store or https:// link" aria-label="Where"><select name="s" aria-label="Status">${STAT.map(x=>`<option value="${x}"${x===g.status?" selected":""}>${LBL[x]}</option>`).join("")}</select><select name="o" aria-label="Occasion">${state.occasions.map(x=>`<option value="${x.id}"${x.id===g.oid?" selected":""}>${esc(x.name)}</option>`).join("")}</select><textarea name="no" placeholder="Notes" aria-label="Notes">${esc(g.notes)}</textarea><label class="cb"><input type="checkbox" name="rm"> Delete this gift</label></div>`);
-    if(!f)return;if(f.get("rm")){state.gifts=state.gifts.filter(x=>x!==g)}else{g.name=f.get("n").trim()||g.name;g.price=+f.get("pr")||0;g.where=f.get("w").trim();g.status=f.get("s");g.notes=f.get("no").trim();g.oid=f.get("o")}commit()}
+  else if(k==="gedit"){const g=G(a);const f=await ask(`Edit gift for ${p.name}`,`<div class="edit"><input name="n" value="${esc(g.name)}" aria-label="Gift"><input name="pr" type="number" step="0.01" min="0" value="${g.price||""}" placeholder="Price" aria-label="Price"><input name="w" value="${esc(g.where)}" placeholder="Store or https:// link" aria-label="Where"><select name="s" aria-label="Status">${STAT.map(x=>`<option value="${x}"${x===g.status?" selected":""}>${LBL[x]}</option>`).join("")}</select><select name="o" aria-label="Occasion">${state.occasions.map(x=>`<option value="${x.id}"${x.id===g.oid?" selected":""}>${esc(x.name)}</option>`).join("")}</select><textarea name="no" placeholder="Notes" aria-label="Notes">${esc(g.notes)}</textarea><label class="cb"><input type="checkbox" name="k" ${isStuff(g)?"checked":""}> Stocking stuffer</label><label class="cb"><input type="checkbox" name="rm"> Delete this gift</label></div>`);
+    if(!f)return;if(f.get("rm")){state.gifts=state.gifts.filter(x=>x!==g)}else{g.name=f.get("n").trim()||g.name;g.price=+f.get("pr")||0;g.where=f.get("w").trim();g.status=f.get("s");g.notes=f.get("no").trim();g.oid=f.get("o");if(f.get("k"))g.kind="stuffer";else delete g.kind}commit()}
 });
 main.addEventListener("submit",e=>{e.preventDefault();const f=e.target,o=occ();
   if(f.id==="rform"){const d=new FormData(f);const fr=(d.get("from")||"").trim(),n=(d.get("n")||"").trim();if(!fr||!n)return;const m=matchP(fr);
     state.received.unshift({id:uid(),oid:o.id,pid:m?m.id:"",from:m?"":fr,name:n,notes:(d.get("no")||"").trim(),thanked:false});commit();const i=document.querySelector("#rform input[name=from]");i&&i.focus();return}
   const p=P(f);const d=new FormData(f);const n=(d.get("n")||"").trim();if(!n)return;
-  state.gifts.push({id:uid(),pid:p.id,oid:o.id,name:n,price:+d.get("pr")||0,where:(d.get("w")||"").trim(),status:d.get("s")||"idea",notes:(d.get("no")||"").trim()});
+  const ng={id:uid(),pid:p.id,oid:o.id,name:n,price:+d.get("pr")||0,where:(d.get("w")||"").trim(),status:d.get("s")||"idea",notes:(d.get("no")||"").trim()};const kind=f.dataset.kind;if(kind==="stuffer")ng.kind="stuffer";state.gifts.push(ng);
   if(!o.pids.includes(p.id))o.pids.push(p.id);commit();
-  const nf=document.querySelector(`form[data-p="${p.id}"] input[name=n]`);nf&&nf.focus()});
+  const nf=document.querySelector(`form[data-p="${p.id}"]${kind?`[data-kind="${kind}"]`:":not([data-kind])"} input[name=n]`);nf&&nf.focus()});
 let typeT=null;
 main.addEventListener("input",e=>{const a=e.target,p=P(a);if(!p)return;
   if(a.dataset.f){p[a.dataset.f]=a.dataset.f==="name"?(a.value.trim()||p.name):a.value}else if(a.dataset.s){p.sizes[a.dataset.s]=a.value.trim()}else return;
