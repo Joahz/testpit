@@ -1,0 +1,24 @@
+name: Deploy Giftdar to Cloudflare Pages
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - "gift-tracker/**"
+      - ".github/workflows/deploy-giftdar.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Deploy gift-tracker/ to the giftdar Pages project
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy gift-tracker --project-name=giftdar --branch=master --commit-dirty=true
