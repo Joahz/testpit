@@ -6,7 +6,7 @@ import { migrate } from '../lib/core';
 import { useStore } from '../lib/store';
 import { Btn, Card, H3, Input, Mute, T } from '../ui';
 
-// Move data between this app and the web tracker by copying and pasting it.
+// Move data between this app and Giftdar on the web by copying and pasting it.
 export default function Data() {
   const { state, replaceAll } = useStore();
   const { confirm } = useDialogs();
@@ -20,7 +20,7 @@ export default function Data() {
   const load = async () => {
     let s = null;
     try { s = migrate(JSON.parse(paste.trim())); } catch (e) { s = null; }
-    if (!s) { setMsg("That doesn't look like gift tracker data. Copy it again and paste the whole thing."); return; }
+    if (!s) { setMsg("That doesn't look like Giftdar data. Copy it again and paste the whole thing."); return; }
     if (await confirm({ title: 'Replace your data?', message: `This replaces everything in the app with the pasted data (${s.people.length} people, ${s.gifts.length} gifts).`, ok: 'Replace' })) {
       replaceAll(s); setPaste(''); setMsg('Imported.');
     }

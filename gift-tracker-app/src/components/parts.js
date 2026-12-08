@@ -34,6 +34,10 @@ export function Banner() {
   if (t.rec) stats.push([`${t.thanked} / ${t.rec}`, 'thank-yous sent']);
   return (
     <View style={b.wrap}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 4 }}>
+        <Ionicons name="radio-outline" size={20} color={T.gold} />
+        <Text style={b.brand}>Giftdar</Text>
+      </View>
       <View style={b.row}>
         <Pressable onPress={pickOccasion} accessibilityRole="button" accessibilityLabel="Change occasion" style={b.occBtn}>
           <Text style={b.occText} numberOfLines={1}>Occasions</Text>
@@ -164,6 +168,7 @@ export { isStuff };
 const b = StyleSheet.create({
   wrap: { backgroundColor: T.pine, paddingHorizontal: 18, paddingTop: 10, paddingBottom: 20, gap: 6 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 6 },
+  brand: { fontFamily: T.serif, fontWeight: '700', fontSize: 19, color: T.pineInk },
   occBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 34, paddingHorizontal: 12, borderRadius: 17, borderWidth: 1.5, borderColor: 'rgba(255,255,255,.35)' },
   occText: { color: T.pineInk, fontSize: 14, fontWeight: '600' },
   title: { fontFamily: T.serif, fontWeight: '700', fontSize: 32, lineHeight: 36, color: T.pineInk },
