@@ -1,6 +1,6 @@
-# Gift Tracker (Expo app)
+# Giftdar (Expo app)
 
-A phone app version of the gift tracker in `../gift-tracker/`. Built with Expo (SDK 58) and Expo Router.
+Giftdar keeps every birthday, holiday, anniversary and gift hint on your radar. This is the phone app version of the web tracker in `../gift-tracker/`. Built with Expo (SDK 58) and Expo Router.
 
 ## What's in it
 
